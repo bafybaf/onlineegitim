@@ -54,10 +54,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $priceOld = max(0, (int) post('price_old'));
         $stock = max(0, (int) post('stock'));
         $pages = max(0, (int) post('pages'));
-        $desiIn = shipping_parse_decimal(post('desi'));
-        $desi = $desiIn > 0 ? round($desiIn, 2) : null;
+        $desiIn = shipping_desi_input(post('desi'));
+        $desi = $desiIn['value'];
         $digital = post('is_digital') === '1' ? 1 : 0;
-        if ($title === '') {
+        if (!$desiIn['ok']) {
+            $err = 'Desi 0 ile 999,99 arasında bir sayı olmalı (ör. 1,5). Boş bırakılırsa varsayılan desi kullanılır.';
+        } elseif ($title === '') {
             $err = 'Başlık zorunludur.';
         } elseif ($categoryId < 1) {
             $err = 'Kategori seçin.';

@@ -58,4 +58,20 @@ assert(shipping_free_remaining_with($lines, 420, $cfg) === 80);
 assert(shipping_free_remaining_with([['is_digital' => 1, 'qty' => 1, 'desi' => null]], 100, $cfg) === 0);
 assert(shipping_free_remaining_with($lines, 100, array_merge($cfg, ['free_limit' => 0])) === 0);
 
+// Final review: kitap sayfasındaki kargo metni ayarlardan gelmeli (eskiden "49 TL / 500 TL" sabitti)
+assert(shipping_summary(SHIPPING_DEFAULTS) === 'Kargo 49 ₺. 500 ₺ ve üzeri siparişlerde kargo ücretsizdir.');
+assert(shipping_summary($cfg) === 'Kargo 49 ₺’den başlar, sepetteki kitapların desisine göre hesaplanır. 500 ₺ ve üzeri siparişlerde kargo ücretsizdir.');
+assert(shipping_summary(array_merge($cfg, ['free_limit' => 0, 'rates' => [2 => 1250]])) === 'Kargo 1.250 ₺’den başlar, sepetteki kitapların desisine göre hesaplanır.');
+
+// Final review: geçersiz desi sessizce varsayılana düşmemeli
+assert(shipping_desi_input('') === ['ok' => true, 'value' => null]);
+assert(shipping_desi_input('1,5') === ['ok' => true, 'value' => 1.5]);
+assert(shipping_desi_input(' 0.333 ') === ['ok' => true, 'value' => 0.33]);
+assert(shipping_desi_input('1,5 kg')['ok'] === false);
+assert(shipping_desi_input('1.234,5')['ok'] === false);
+assert(shipping_desi_input('abc')['ok'] === false);
+assert(shipping_desi_input('0')['ok'] === false);
+assert(shipping_desi_input('99999')['ok'] === false);
+assert(shipping_desi_input('999,99')['ok'] === true);
+
 echo "OK\n";

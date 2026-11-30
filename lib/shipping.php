@@ -24,6 +24,48 @@ function shipping_parse_decimal(string|int|float|null $v): float
     return is_numeric($s) ? (float) $s : 0.0;
 }
 
+/**
+ * Formdan gelen desi: '' → value null (varsayılan desi). 0 < desi ≤ 999,99 değilse ya da sayı değilse ok=false;
+ * "1,5 kg" gibi girişler sessizce varsayılana düşüp ağır kitabı az ücretlendirmesin.
+ */
+function shipping_desi_input(string $raw): array
+{
+    $raw = trim($raw);
+    if ($raw === '') {
+        return ['ok' => true, 'value' => null];
+    }
+    $v = shipping_parse_decimal($raw);
+    if ($v <= 0 || $v > 999.99) {
+        return ['ok' => false, 'value' => null];
+    }
+    return ['ok' => true, 'value' => round($v, 2)];
+}
+
+function shipping_tl(int $n): string
+{
+    return number_format($n, 0, ',', '.') . ' ₺';
+}
+
+/** Kitap sayfasında gösterilen kargo bilgisi; ayarlardan üretilir. */
+function shipping_summary(array $cfg): string
+{
+    $rates = (array) ($cfg['rates'] ?? []);
+    if ($rates === []) {
+        $rates = SHIPPING_DEFAULTS['rates'];
+    }
+    ksort($rates);
+    $first = (int) reset($rates);
+    $fixed = count($rates) === 1 && (int) ($cfg['extra_per_desi'] ?? 0) === 0;
+    $text = $fixed
+        ? 'Kargo ' . shipping_tl($first) . '.'
+        : 'Kargo ' . shipping_tl($first) . '’den başlar, sepetteki kitapların desisine göre hesaplanır.';
+    $limit = (int) ($cfg['free_limit'] ?? 0);
+    if ($limit > 0) {
+        $text .= ' ' . shipping_tl($limit) . ' ve üzeri siparişlerde kargo ücretsizdir.';
+    }
+    return $text;
+}
+
 function shipping_normalize(array $in): array
 {
     $rates = [];
@@ -73,6 +115,9 @@ function shipping_config_save(array $in): ?string
     $cfg = shipping_normalize($in);
     if ($cfg['rates'] === []) {
         return 'En az bir desi satırı girin.';
+    }
+    if (!shipping_desi_input((string) ($in['default_desi'] ?? ''))['ok']) {
+        return 'Varsayılan desi 0 ile 999,99 arasında bir sayı olmalı (ör. 1,5).';
     }
     setting_set('shipping_config', (string) json_encode($cfg));
     return null;

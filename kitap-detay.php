@@ -144,7 +144,7 @@ public_head($b['title'] . ' | Online İlahiyat', catalog_seo_excerpt($body));
         <?php if ($digital): ?>
           <li>Kargo yok. Ödeme sonrası Mağaza hesabınızdaki Kitaplarım bölümünden indirilir.</li>
         <?php else: ?>
-          <li>Kargo 49 TL. 500 TL ve üzeri siparişlerde kargo ücretsizdir.</li>
+          <li><?= e(shipping_summary(shipping_config())) ?></li>
           <li>Teslimden itibaren 14 gün cayma hakkı. Ayrıntı: <a href="<?= e(page_url('iptal-iade')) ?>">İptal ve iade</a></li>
         <?php endif; ?>
       </ul>
