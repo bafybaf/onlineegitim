@@ -1630,6 +1630,12 @@ function vod_recover_pending_rooms(PDO $pdo, ?int $teacherId = null): int
         if (!$room) {
             continue;
         }
+        // Ders sürerken dosya hâlâ yazılıyor: burada commit edilirse kayıt o anki uzunlukta kalır,
+        // sonraki parçalar başlıksız yeni dosyaya düşer ve Bitir'deki commit "zaten var" deyip geçer.
+        // Sekmesi kapanmış (Bitir'e basılmamış) odalar 3 saat sessizlikten sonra kurtarılır.
+        if (($room['status'] ?? '') === 'live' && (time() - (int) @filemtime($file)) < 3 * 3600) {
+            continue;
+        }
         if ($teacherId !== null) {
             $tid = (int) $room['teacher_id'];
             $gid = (int) $room['group_id'];
