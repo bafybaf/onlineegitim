@@ -123,6 +123,7 @@ CREATE TABLE books (
   is_digital TINYINT(1) NOT NULL DEFAULT 0,
   description TEXT,
   pages SMALLINT UNSIGNED DEFAULT NULL,
+  desi DECIMAL(5,2) DEFAULT NULL,
   publisher VARCHAR(160) DEFAULT NULL,
   CONSTRAINT fk_book_cat FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;

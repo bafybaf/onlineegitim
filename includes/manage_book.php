@@ -19,6 +19,7 @@ $b = [
     'is_digital' => 0,
     'description' => '',
     'pages' => 0,
+    'desi' => null,
     'publisher' => '',
 ];
 if (!$isNew) {
@@ -53,6 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $priceOld = max(0, (int) post('price_old'));
         $stock = max(0, (int) post('stock'));
         $pages = max(0, (int) post('pages'));
+        $desiIn = shipping_parse_decimal(post('desi'));
+        $desi = $desiIn > 0 ? round($desiIn, 2) : null;
         $digital = post('is_digital') === '1' ? 1 : 0;
         if ($title === '') {
             $err = 'Başlık zorunludur.';
@@ -69,8 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     if ($isNew) {
                         db()->prepare(
-                            'INSERT INTO books (slug, title, author, category, category_id, description, publisher, price, price_old, stock, pages, is_digital, cover, color)
-                             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+                            'INSERT INTO books (slug, title, author, category, category_id, description, publisher, price, price_old, stock, pages, desi, is_digital, cover, color)
+                             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
                         )->execute([
                             $slug,
                             $title,
@@ -83,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $priceOld,
                             $stock,
                             $pages > 0 ? $pages : null,
+                            $desi,
                             $digital,
                             null,
                             '#111111',
@@ -93,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         redirect($panel . '/urun/' . $id);
                     } else {
                         db()->prepare(
-                            'UPDATE books SET slug=?, title=?, author=?, category=?, category_id=?, description=?, publisher=?, price=?, price_old=?, stock=?, pages=?, is_digital=? WHERE id=?'
+                            'UPDATE books SET slug=?, title=?, author=?, category=?, category_id=?, description=?, publisher=?, price=?, price_old=?, stock=?, pages=?, desi=?, is_digital=? WHERE id=?'
                         )->execute([
                             $slug,
                             $title,
@@ -106,6 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $priceOld,
                             $stock,
                             $pages > 0 ? $pages : null,
+                            $desi,
                             $digital,
                             $id,
                         ]);
@@ -128,6 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $b['price_old'] = $priceOld;
         $b['stock'] = $stock;
         $b['pages'] = $pages;
+        $b['desi'] = $desi;
         $b['is_digital'] = $digital;
     }
 }
@@ -179,6 +185,11 @@ panel_head($panel, 'urunler', ($isNew ? 'Yeni kitap' : 'Kitap düzenle') . ' | '
         <input name="pages" type="number" min="0" class="mt-1 w-full rounded-xl border px-3 py-2" value="<?= (int) ($b['pages'] ?? 0) ?>">
       </label>
     </div>
+    <label class="text-sm font-bold">Desi
+      <?php $desiVal = (float) ($b['desi'] ?? 0); ?>
+      <input name="desi" type="text" inputmode="decimal" class="mt-1 w-full rounded-xl border px-3 py-2" value="<?= $desiVal > 0 ? e(rtrim(rtrim(number_format($desiVal, 2, ',', ''), '0'), ',')) : '' ?>" placeholder="ör. 0,5">
+      <span class="mt-1 block text-xs font-normal text-muted">Kargo ücreti için. Boş bırakılırsa varsayılan desi kullanılır. Dijital kitapta kullanılmaz.</span>
+    </label>
     <label class="flex items-center gap-2 text-sm font-bold">
       <input type="checkbox" name="is_digital" value="1" <?= (int) $b['is_digital'] === 1 ? 'checked' : '' ?>>
       Dijital ürün

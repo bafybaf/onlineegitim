@@ -113,6 +113,7 @@ function ensure_shop_catalog_schema(): void
             'is_digital' => 'TINYINT(1) NOT NULL DEFAULT 0',
             'description' => 'TEXT NULL',
             'pages' => 'SMALLINT UNSIGNED NULL',
+            'desi' => 'DECIMAL(5,2) NULL',
             'publisher' => 'VARCHAR(160) NULL',
             'color' => 'VARCHAR(16) NOT NULL DEFAULT \'#111111\'',
         ] as $col => $def) {
