@@ -1183,6 +1183,9 @@ function ensure_live_play_mode_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         $cols = [];
         foreach (db()->query('SHOW COLUMNS FROM live_rooms')->fetchAll() as $row) {
@@ -1210,6 +1213,9 @@ function ensure_live_access_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         $cols = [];
         foreach (db()->query('SHOW COLUMNS FROM live_rooms')->fetchAll() as $row) {
@@ -1346,6 +1352,9 @@ function ensure_live_attendance_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         $has = false;
         foreach (db()->query('SHOW COLUMNS FROM attendance')->fetchAll() as $row) {
@@ -1371,6 +1380,9 @@ function ensure_live_log_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec(
             'CREATE TABLE IF NOT EXISTS live_logs (
@@ -1480,6 +1492,9 @@ function ensure_live_pause_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         $cols = [];
         foreach (db()->query('SHOW COLUMNS FROM live_rooms')->fetchAll() as $row) {
@@ -1512,6 +1527,9 @@ function ensure_live_board_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec(
             'CREATE TABLE IF NOT EXISTS live_board (

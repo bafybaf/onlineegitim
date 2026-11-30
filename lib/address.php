@@ -7,6 +7,9 @@ function ensure_address_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     $pdo = db();
     try {
         $tables = [];

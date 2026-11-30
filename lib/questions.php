@@ -8,6 +8,9 @@ function ensure_questions_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec(
             "CREATE TABLE IF NOT EXISTS student_questions (

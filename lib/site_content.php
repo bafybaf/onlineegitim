@@ -156,7 +156,12 @@ function ensure_public_site_content(): void
             site_sync_seo();
             setting_set('seo_serp_rev', 'exams-v1');
         }
-        site_sync_program_posters();
+        // Eskiden her istekte 4 program için UPDATE+DELETE+INSERT yapıyordu (canlı derste saniyede yüzlerce yazma)
+        // ve admin'in değiştirdiği program görselini geri eziyordu. Artık yalnızca bir kez.
+        if (setting('program_posters_rev') !== 'v1') {
+            site_sync_program_posters();
+            setting_set('program_posters_rev', 'v1');
+        }
         site_sync_brand_colors();
     } catch (Throwable) {
         // İçerik senkronu başarısız olursa sayfa yine açılsın.

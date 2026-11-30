@@ -46,6 +46,9 @@ function ensure_academy_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     $pdo = db();
     $add = static function (string $sql) use ($pdo): void {
         try {

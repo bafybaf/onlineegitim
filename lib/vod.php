@@ -518,6 +518,9 @@ function ensure_recordings_duration_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec('ALTER TABLE recordings ADD COLUMN duration_sec INT UNSIGNED NULL');
     } catch (Throwable) {
@@ -533,6 +536,9 @@ function ensure_recordings_test_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec('ALTER TABLE recordings ADD COLUMN is_test TINYINT(1) NOT NULL DEFAULT 0');
     } catch (Throwable) {
@@ -560,6 +566,9 @@ function ensure_recordings_lesson_cat_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec("ALTER TABLE recordings ADD COLUMN lesson_cat VARCHAR(160) NULL");
     } catch (Throwable) {

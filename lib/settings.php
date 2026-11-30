@@ -37,6 +37,66 @@ function setting_set(string $key, string $value): void
     settings_all(true);
 }
 
+/**
+ * Kod sürümü: lib/*.php dosyalarının adı+boyutu+değişme zamanı. Deploy'da kendiliğinden değişir,
+ * elle numara artırmak gerekmez.
+ */
+function oi_schema_rev(): string
+{
+    static $rev = null;
+    if ($rev !== null) {
+        return $rev;
+    }
+    $parts = [];
+    foreach (glob(__DIR__ . '/*.php') ?: [] as $f) {
+        $parts[] = basename($f) . ':' . (int) @filesize($f) . ':' . (int) @filemtime($f);
+    }
+    sort($parts);
+    $rev = md5(implode('|', $parts));
+    return $rev;
+}
+
+/**
+ * true: bu kod sürümü için tüm ensure_*_schema() bir kez çalıştı, tabloları yeniden yoklamaya gerek yok.
+ * Her istekte SHOW COLUMNS / ALTER yapmamak için (özellikle canlı derste saniyede onlarca istek gelir).
+ */
+function oi_schema_fresh(): bool
+{
+    static $fresh = null;
+    if ($fresh === null) {
+        $fresh = setting('oi_schema_rev') === oi_schema_rev();
+    }
+    return $fresh;
+}
+
+/** Sürüm eskiyse tüm şema fonksiyonlarını çalıştırır ve sürümü işaretler. Bootstrap sonunda çağrılır. */
+function oi_schema_upgrade(): void
+{
+    if (oi_schema_fresh()) {
+        return;
+    }
+    $names = ['ensure_shop_account_model'];
+    foreach (get_defined_functions()['user'] as $fn) {
+        if (preg_match('/^ensure_[a-z0-9_]*schema$/', $fn)) {
+            $names[] = $fn;
+        }
+    }
+    foreach ($names as $fn) {
+        if (!function_exists($fn)) {
+            continue;
+        }
+        try {
+            $fn();
+        } catch (Throwable) {
+            return; // Sürümü işaretleme: bir sonraki istek yeniden dener.
+        }
+    }
+    try {
+        setting_set('oi_schema_rev', oi_schema_rev());
+    } catch (Throwable) {
+    }
+}
+
 function setting_bool(string $key, bool $default = false): bool
 {
     $v = setting($key, $default ? '1' : '0');

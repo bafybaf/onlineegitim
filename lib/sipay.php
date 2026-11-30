@@ -7,6 +7,9 @@ function ensure_sipay_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         $cols = function_exists('table_columns') ? table_columns('payments') : [];
         if ($cols && !isset($cols['provider'])) {

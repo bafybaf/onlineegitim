@@ -34,6 +34,9 @@ function ensure_catalog_media_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     $bookCols = catalog_table_columns('books');
     if (!isset($bookCols['cover'])) {
         try {

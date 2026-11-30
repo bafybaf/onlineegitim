@@ -119,8 +119,9 @@ if (function_exists('ensure_questions_schema')) {
 if (function_exists('academy_tick_reminders')) {
     academy_tick_reminders();
 }
-repair_utf8_data();
-repair_package_names();
+repair_utf8_data(); // repair_package_names() bunun içinde çağrılıyor.
 if (is_file(__DIR__ . '/google.php')) {
     require_once __DIR__ . '/google.php';
 }
+// Kod sürümü değiştiyse (deploy) tüm şema kontrollerini bir kez çalıştırıp işaretle; sonraki istekler atlar.
+oi_schema_upgrade();

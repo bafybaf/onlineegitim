@@ -27,6 +27,9 @@ function ensure_class_groups_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     $cols = class_groups_columns();
     if (!isset($cols['description'])) {
         try {
@@ -59,6 +62,9 @@ function ensure_group_teachers_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec(
             'CREATE TABLE IF NOT EXISTS class_group_teachers (

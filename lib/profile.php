@@ -23,6 +23,9 @@ function ensure_user_profile_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     $cols = [];
     foreach (db()->query('SHOW COLUMNS FROM users')->fetchAll() as $row) {
         $cols[(string) $row['Field']] = true;
@@ -53,6 +56,9 @@ function ensure_shop_account_model(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec("UPDATE packages SET active = 0 WHERE kind = 'magaza'");
         db()->exec("UPDATE users SET status = 'aktif' WHERE role = 'musteri' AND status = 'bekliyor'");

@@ -438,6 +438,9 @@ function ensure_order_admin_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         $cols = function_exists('table_columns') ? table_columns('orders') : [];
         if ($cols === []) {
@@ -483,6 +486,9 @@ function ensure_program_purchases_schema(): void
         return;
     }
     $done = true;
+    if (oi_schema_fresh()) {
+        return;
+    }
     try {
         db()->exec(
             "CREATE TABLE IF NOT EXISTS program_purchases (
