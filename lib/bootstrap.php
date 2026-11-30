@@ -29,6 +29,7 @@ require_once __DIR__ . '/shop.php';
 if (is_file(__DIR__ . '/shop_catalog.php')) {
     require_once __DIR__ . '/shop_catalog.php';
 }
+require_once __DIR__ . '/shipping.php';
 if (is_file(__DIR__ . '/address.php')) {
     require_once __DIR__ . '/address.php';
 }
