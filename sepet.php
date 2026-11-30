@@ -40,7 +40,6 @@ $needDigital = $progRows || count(array_filter($rows, static fn(array $b): bool 
 $ship = shipping_fee_for_lines($rows, (int) $sub); // Desi tablosu: Admin → E-ticaret → Kargo ayarları
 $campLines = array_merge($rows, $progRows);
 $autoCamp = $campLines ? campaign_resolve_for_cart($campLines, $sub, $ship, '') : ['discount' => 0, 'ship' => $ship, 'campaign' => null, 'code' => null, 'label' => ''];
-$couponHint = campaign_first_code_hint();
 $campDisc = (int) ($autoCamp['discount'] ?? 0);
 $ship = (int) ($autoCamp['ship'] ?? $ship);
 $total = max(0, $sub - $campDisc) + $ship;
@@ -178,10 +177,8 @@ public_head('Sepet | Online İlahiyat');
           <p class="text-xs text-muted">Kargonun ücretsiz olması için <?= money($shipLeft) ?> daha ekleyin.</p>
         <?php endif; ?>
         <p class="flex justify-between border-t pt-3 text-base"><span class="font-extrabold">Toplam</span><b class="font-display text-2xl"><?= money($total) ?></b></p>
-        <input id="coupon" class="rounded-xl border px-3 py-2" placeholder="Kupon (<?= e($couponHint) ?>)">
-        <?php if ($couponHint !== ''): ?>
-          <p class="text-xs text-muted">Kupon kodu ödeme anında uygulanır. Kod girmezseniz sepetteki otomatik kampanya kalır.</p>
-        <?php endif; ?>
+        <input id="coupon" class="rounded-xl border px-3 py-2" placeholder="Kupon kodu" autocomplete="off">
+        <p class="text-xs text-muted">Kupon kodu ödeme anında uygulanır. Kod girmezseniz sepetteki otomatik kampanya kalır.</p>
         <?php if (!$shopUser): ?>
           <a href="<?= e($shopLogin) ?>" class="btn-primary text-center">Giriş yapıp satın al · <?= money($total) ?></a>
         <?php elseif (!$shopReady): ?>
