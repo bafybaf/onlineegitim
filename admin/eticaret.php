@@ -9,6 +9,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'shop_books_visi
     redirect('admin/eticaret');
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'shipping_save') {
+    $shipErr = shipping_config_save([
+        'rates' => is_array($_POST['rates'] ?? null) ? $_POST['rates'] : [],
+        'extra_per_desi' => post('extra_per_desi'),
+        'default_desi' => post('default_desi'),
+        'free_limit' => post('free_limit'),
+    ]);
+    if ($shipErr !== null) {
+        flash_error($shipErr);
+    } else {
+        flash_ok('Kargo ayarları kaydedildi.');
+    }
+    redirect('admin/eticaret');
+}
+$shipCfg = shipping_config();
+$shipDec = static fn (float $v): string => rtrim(rtrim(number_format($v, 2, ',', ''), '0'), ',');
+
 $paidPay = (int) db()->query("SELECT COALESCE(SUM(total),0) FROM payments WHERE status='odendi'")->fetchColumn();
 $legacy = (int) db()->query("SELECT COALESCE(SUM(total),0) FROM orders WHERE merchant_oid IS NULL OR merchant_oid=''")->fetchColumn();
 $ciro = $paidPay + $legacy;
@@ -41,6 +58,7 @@ $sonOdeme = db()->query(
 )->fetchAll();
 
 $ok = flash_ok();
+$err = flash_error();
 panel_head('admin', 'eticaret', 'E-ticaret özeti | Admin', $u);
 ?>
 <div class="dash-hello">
@@ -48,6 +66,7 @@ panel_head('admin', 'eticaret', 'E-ticaret özeti | Admin', $u);
   <p>Ödenen ciro, kargo kuyruğu ve stok. Kitap siparişleri satın alınca burada görünür.</p>
 </div>
 <?php if ($ok): ?><p class="mb-4 font-bold text-green-700"><?= e($ok) ?></p><?php endif; ?>
+<?php if ($err): ?><p class="mb-4 font-bold text-accent"><?= e($err) ?></p><?php endif; ?>
 <div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
   <div>
     <p class="font-extrabold">Kitap vitrini</p>
@@ -60,6 +79,60 @@ panel_head('admin', 'eticaret', 'E-ticaret özeti | Admin', $u);
     <button class="btn-outline text-sm"><?= shop_books_visible() ? 'Vitrini gizle' : 'Vitrini aç' ?></button>
   </form>
 </div>
+
+<form method="post" class="card mb-6 grid gap-4 p-5" id="ship-form">
+  <?= csrf_field() ?>
+  <input type="hidden" name="action" value="shipping_save">
+  <div>
+    <p class="font-extrabold">Kargo ayarları</p>
+    <p class="mt-1 text-sm text-muted">Kargo yalnızca basılı kitaplarda alınır. Sepetteki kitapların desileri (desi × adet) toplanır ve yukarı yuvarlanır (2,3 → 3). Ücret, toplam desiye eşit ya da ondan büyük ilk satırdan alınır.</p>
+  </div>
+  <table class="w-full max-w-md text-sm">
+    <thead><tr><th class="py-1 text-left">Desi (en fazla)</th><th class="py-1 text-left">Ücret (₺)</th><th></th></tr></thead>
+    <tbody id="ship-rows">
+      <?php $i = 0; foreach ($shipCfg['rates'] as $d => $p): ?>
+        <tr>
+          <td class="py-1 pr-2"><input name="rates[<?= $i ?>][desi]" type="number" min="1" required class="w-full rounded-xl border px-3 py-2" value="<?= (int) $d ?>"></td>
+          <td class="py-1 pr-2"><input name="rates[<?= $i ?>][price]" type="number" min="0" required class="w-full rounded-xl border px-3 py-2" value="<?= (int) $p ?>"></td>
+          <td class="py-1"><button type="button" class="text-sm font-extrabold text-muted" data-ship-del>Sil</button></td>
+        </tr>
+      <?php $i++; endforeach; ?>
+    </tbody>
+  </table>
+  <p><button type="button" class="btn-outline text-sm" id="ship-add">Satır ekle</button></p>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="text-sm font-bold">Tablonun üstündeki her ek desi için (₺)
+      <input name="extra_per_desi" type="number" min="0" class="mt-1 w-full rounded-xl border px-3 py-2" value="<?= (int) $shipCfg['extra_per_desi'] ?>">
+    </label>
+    <label class="text-sm font-bold">Varsayılan desi
+      <input name="default_desi" type="text" inputmode="decimal" class="mt-1 w-full rounded-xl border px-3 py-2" value="<?= e($shipDec((float) $shipCfg['default_desi'])) ?>">
+      <span class="mt-1 block text-xs font-normal text-muted">Desisi girilmemiş basılı kitaplar için.</span>
+    </label>
+    <label class="text-sm font-bold">Ücretsiz kargo limiti (₺)
+      <input name="free_limit" type="number" min="0" class="mt-1 w-full rounded-xl border px-3 py-2" value="<?= (int) $shipCfg['free_limit'] ?>">
+      <span class="mt-1 block text-xs font-normal text-muted">Sepet bu tutar ve üzerindeyse kargo ücretsiz. 0 = kapalı.</span>
+    </label>
+  </div>
+  <p><button class="btn-primary text-sm">Kargo ayarlarını kaydet</button></p>
+</form>
+<script>
+(function () {
+  var rows = document.getElementById('ship-rows');
+  document.getElementById('ship-add').addEventListener('click', function () {
+    var k = Date.now();
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td class="py-1 pr-2"><input name="rates[' + k + '][desi]" type="number" min="1" required class="w-full rounded-xl border px-3 py-2"></td>'
+      + '<td class="py-1 pr-2"><input name="rates[' + k + '][price]" type="number" min="0" required class="w-full rounded-xl border px-3 py-2"></td>'
+      + '<td class="py-1"><button type="button" class="text-sm font-extrabold text-muted" data-ship-del>Sil</button></td>';
+    rows.appendChild(tr);
+    tr.querySelector('input').focus();
+  });
+  rows.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-ship-del]');
+    if (b) b.closest('tr').remove();
+  });
+})();
+</script>
 
 <div class="grid gap-4 md:grid-cols-4">
   <a class="stat" href="<?= e(url('admin/siparisler')) ?>">
