@@ -431,8 +431,15 @@ if ($action === 'poll') {
         @session_write_close();
     }
     $key = live_ensure_stream_key($pdo, $room);
-    $chat = $pdo->prepare('SELECT id, who_label, body FROM live_chat WHERE room_id = ? ORDER BY id DESC LIMIT 50');
-    $chat->execute([$id]);
+    // chat_since > 0: yalnızca yeni mesajlar (istemci ekler). Her 2 sn'de 50 mesajı baştan göndermeyelim.
+    $chatSince = max(0, (int) ($_GET['chat_since'] ?? 0));
+    if ($chatSince > 0) {
+        $chat = $pdo->prepare('SELECT id, who_label, body FROM live_chat WHERE room_id = ? AND id > ? ORDER BY id DESC LIMIT 50');
+        $chat->execute([$id, $chatSince]);
+    } else {
+        $chat = $pdo->prepare('SELECT id, who_label, body FROM live_chat WHERE room_id = ? ORDER BY id DESC LIMIT 50');
+        $chat->execute([$id]);
+    }
     $screenOn = (int) ($room['screen_on'] ?? 0);
     if ($screenOn === 0) {
         try {
@@ -445,6 +452,7 @@ if ($action === 'poll') {
         'ok' => true,
         'room' => live_public_room($room),
         'chat' => array_reverse($chat->fetchAll()),
+        'chat_inc' => $chatSince > 0,
         'mins' => live_mins($room['started_at']),
         'screen' => $screenOn,
         'hls_url' => live_hls_url($key),

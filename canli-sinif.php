@@ -409,17 +409,19 @@ function renderPresent(rows) {
   }).join('');
   if (!observeOnly) list.querySelectorAll('.att').forEach(bindAtt);
 }
-let chatSig = '';
-setInterval(async () => {
-  const r = await fetch(base + 'api/live.php?action=poll&id=' + roomId);
+let chatRows = [];
+let chatLastId = 0;
+// Bir önceki istek bitmeden yenisi gitmez: sunucu yavaşlayınca istekler üst üste binip yükü katlamasın.
+async function livePollOnce() {
+  const r = await fetch(base + 'api/live.php?action=poll&id=' + roomId + '&chat_since=' + chatLastId, { cache: 'no-store' });
   const j = await r.json();
   if (!j.ok) return;
   const rows = j.chat || [];
-  const sig = rows.map((c) => String(c.id || '') + ':' + (c.body || '')).join('|');
-  if (sig !== chatSig) {
-    chatSig = sig;
+  if (!j.chat_inc || rows.length) {
+    chatRows = j.chat_inc ? chatRows.concat(rows).slice(-50) : rows;
+    rows.forEach((c) => { chatLastId = Math.max(chatLastId, Number(c.id) || 0); });
     const log = document.getElementById('chat-log');
-    log.innerHTML = rows.map(c => `<p><b>${esc(c.who_label)}:</b> ${esc(c.body)}</p>`).join('');
+    log.innerHTML = chatRows.map(c => `<p><b>${esc(c.who_label)}:</b> ${esc(c.body)}</p>`).join('');
     log.scrollTop = log.scrollHeight;
   }
   if (Array.isArray(j.present)) renderPresent(j.present);
@@ -440,7 +442,14 @@ setInterval(async () => {
   if (j.room && j.room.status === 'ended') {
     if (typeof window.livePlayerMarkEnded === 'function') window.livePlayerMarkEnded();
   }
-}, 2000);
+}
+(function livePollLoop() {
+  livePollOnce().catch(() => {}).finally(() => {
+    const pub = !!(window.LIVE_PLAYER && window.LIVE_PLAYER.publish);
+    // Öğrenci sekmesi arka plandaysa seyrek sor; hoca ekran paylaşırken sekmesi gizli olabilir, ona dokunma.
+    setTimeout(livePollLoop, (document.hidden && !pub) ? 6000 : 2000);
+  });
+})();
 </script>
 <?php if (!$isZoom): ?>
 <script>
