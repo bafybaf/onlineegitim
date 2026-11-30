@@ -37,7 +37,7 @@ if ($progItems) {
 $save = max(0, $list - $sub);
 $allDigital = ($rows || $progRows) && count(array_filter($rows, static fn(array $b): bool => empty($b['is_digital']))) === 0;
 $needDigital = $progRows || count(array_filter($rows, static fn(array $b): bool => !empty($b['is_digital']))) > 0;
-$ship = ($sub >= 500 || $allDigital) ? 0 : ($rows ? 49 : 0);
+$ship = shipping_fee_for_lines($rows, (int) $sub); // Desi tablosu: Admin → E-ticaret → Kargo ayarları
 $campLines = array_merge($rows, $progRows);
 $autoCamp = $campLines ? campaign_resolve_for_cart($campLines, $sub, $ship, '') : ['discount' => 0, 'ship' => $ship, 'campaign' => null, 'code' => null, 'label' => ''];
 $couponHint = campaign_first_code_hint();
@@ -173,6 +173,10 @@ public_head('Sepet | Online İlahiyat');
           <p class="flex justify-between text-accent"><span><?= e((string) $autoCamp['label']) ?></span><b>−<?= money((int) $autoCamp['discount']) ?></b></p>
         <?php endif; ?>
         <p class="flex justify-between"><span class="text-muted">Kargo</span><b><?= $ship ? money($ship) : 'Ücretsiz' ?></b></p>
+        <?php $shipLeft = $ship > 0 ? shipping_free_remaining($rows, (int) $sub) : 0; ?>
+        <?php if ($shipLeft > 0): ?>
+          <p class="text-xs text-muted">Kargonun ücretsiz olması için <?= money($shipLeft) ?> daha ekleyin.</p>
+        <?php endif; ?>
         <p class="flex justify-between border-t pt-3 text-base"><span class="font-extrabold">Toplam</span><b class="font-display text-2xl"><?= money($total) ?></b></p>
         <input id="coupon" class="rounded-xl border px-3 py-2" placeholder="Kupon (<?= e($couponHint) ?>)">
         <?php if ($couponHint !== ''): ?>

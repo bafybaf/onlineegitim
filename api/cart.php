@@ -128,7 +128,7 @@ if ($action === 'add') {
         }
     }
     $mode = $hasPhysical ? 'kargo' : 'dijital';
-    $ship = ($sub >= 500 || !$hasPhysical) ? 0 : 49;
+    $ship = shipping_fee_for_lines($lines, (int) $sub); // sepet.php ile aynı hesap
     $applied = campaign_resolve_for_cart($lines, $sub, $ship, $coupon);
     $sub = max(0, $sub - (int) $applied['discount']);
     $ship = (int) $applied['ship'];
